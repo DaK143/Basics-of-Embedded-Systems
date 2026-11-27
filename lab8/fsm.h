@@ -14,8 +14,17 @@ typedef struct FSMStateData {
 
 // State must be 1:1 with the same state index in fsm array
 typedef enum FSMState {
-    // Add states!
-    Count   // all enums count
+    GoCar,
+    WaitCar,
+    StopCar,
+    Walk,
+    Off1,
+    On1,
+    Off2,
+    On2,
+    Off3,
+    StopPed,
+    Count
 } FSMState_t;
 
 #endif /* FSM_H */

@@ -42,6 +42,7 @@
 #define NVIC_ST_CURRENT_R       (*((volatile uint32_t *)0xE000E018))
 #define NVIC_ST_CTRL_COUNT      0x00010000  // Count Flag
 
+void SysTickWait(uint32_t delay);
 void SysTickWait100ms(uint32_t times);
 void SysTickInit(void);
 void PortBInit(void);
@@ -49,7 +50,23 @@ void PortEInit(void);
 void PortFInit(void);
 
 const FSMStateData_t fsm[Count] = {
-	// Complete this!
+
+    // portb, portf, time, {00,01,10,11}
+
+    {0x04, 0x02, 20, {GoCar, WaitCar, WaitCar, WaitCar}}, // GoCar
+    {0x02, 0x02, 10, {StopCar, StopCar, StopCar, StopCar}}, // WaitCar
+    {0x01, 0x02, 10, {Walk, Walk, Walk, Walk}}, // StopCar
+
+    {0x01, 0x08, 20, {Off1, Off1, Off1, Off1}}, // Walk
+
+    {0x01, 0x00, 5, {On1, On1, On1, On1}}, // Off1
+    {0x01, 0x08, 5, {Off2, Off2, Off2, Off2}}, // On1
+
+    {0x01, 0x00, 5, {On2, On2, On2, On2}}, // Off2
+    {0x01, 0x08, 5, {Off3, Off3, Off3, Off3}}, // On2
+
+    {0x01, 0x00, 5, {StopPed, StopPed, StopPed, StopPed}}, // Off3
+    {0x01, 0x02, 10, {GoCar, GoCar, GoCar, GoCar}} // StopPed
 };
 
 int main(void) {
@@ -60,9 +77,19 @@ int main(void) {
 	BESGrader();
     uint32_t input;           // input combination from sensors on PE0-1
     FSMState_t state; // current state index
-    while (true) {
-        // Complete this function!
-    }
+    state = GoCar;
+
+while (true) {
+
+    GPIO_PORTB_DATA_R = fsm[state].portb_out;
+    GPIO_PORTF_DATA_R = fsm[state].portf_out;
+
+    SysTickWait100ms(fsm[state].times);
+
+    input = GPIO_PORTE_DATA_R & 0x03;
+
+    state = fsm[state].next[input];
+}
 }
 
 /* 
@@ -86,7 +113,7 @@ void SysTickWait(uint32_t delay) {
 */
 void SysTickWait100ms(uint32_t times) {
     for (uint32_t i = 0; i < times; i++) {
-        SysTickWait(?); // 16 MHz - 1s, ? - 100ms
+        SysTickWait(1600000); // 16 MHz - 1s, ? - 100ms
     }
 }
 
@@ -111,7 +138,16 @@ void SysTickInit(void) {
     \return None
 */
 void PortBInit(void) {
-    // Complete this function!
+
+    SYSCTL_RCGC2_R |= SYSCTL_RCGC2_GPIOB;
+
+    GPIO_PORTB_AMSEL_R &= ~0x07;
+    GPIO_PORTB_PCTL_R &= ~0x00000FFF;
+    GPIO_PORTB_AFSEL_R &= ~0x07;
+
+    GPIO_PORTB_DIR_R |= 0x07;
+
+    GPIO_PORTB_DEN_R |= 0x07;
 }
 
 /* 
@@ -123,7 +159,16 @@ void PortBInit(void) {
     \return None
 */
 void PortEInit(void) {
-    // Complete this function!
+
+    SYSCTL_RCGC2_R |= SYSCTL_RCGC2_GPIOE;
+
+    GPIO_PORTE_AMSEL_R &= ~0x03;
+    GPIO_PORTE_PCTL_R &= ~0x000000FF;
+    GPIO_PORTE_AFSEL_R &= ~0x03;
+
+    GPIO_PORTE_DIR_R &= ~0x03;
+
+    GPIO_PORTE_DEN_R |= 0x03;
 }
 
 /* 
@@ -134,6 +179,15 @@ void PortEInit(void) {
     \param None
     \return None
 */
-void PortFInit(void) { 
-    // Complete this function!
+void PortFInit(void) {
+
+    SYSCTL_RCGC2_R |= SYSCTL_RCGC2_GPIOF;
+
+    GPIO_PORTF_AMSEL_R &= ~0x0A;
+    GPIO_PORTF_PCTL_R &= ~0x0000F0F0;
+    GPIO_PORTF_AFSEL_R &= ~0x0A;
+
+    GPIO_PORTF_DIR_R |= 0x0A;
+
+    GPIO_PORTF_DEN_R |= 0x0A;
 }
